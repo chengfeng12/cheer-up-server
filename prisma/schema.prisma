@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  avatar       String?
+  email        String?  @unique
+  passwordHash String?
+  isGuest      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  tasks     Task[]
+  checkIns  CheckIn[]
+  settings  UserSettings?
+
+  @@map("users")
+}
+
+model Task {
+  id        String   @id @default(cuid())
+  title     String
+  completed Boolean  @default(false)
+  date      String   // YYYY-MM-DD format
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("tasks")
+}
+
+model CheckIn {
+  id        String   @id @default(cuid())
+  date      String   @unique // YYYY-MM-DD format, one check-in per day per user
+  mood      String?  // 'happy' | 'neutral' | 'sad'
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("check_ins")
+}
+
+model UserSettings {
+  id           String  @id @default(cuid())
+  theme        String  @default("light") // 'light' | 'dark' | 'system'
+  primaryColor String  @default("#10b981") // emerald-500
+  userId       String  @unique
+  
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_settings")
+}
